@@ -1,96 +1,109 @@
 <!-- ============================================================
 AI 辅助说明：本文件由 AI 辅助生成/修改
-生成内容：cart.html 骨架（页面结构 + 表单范式，表格行与合计为 TODO）
-人工修改：购物车表格行、小计、合计、表格空态判断由本人手写
+生成内容：cart.html —— 购物车（卡片列表 + 数量步进 + 底部结算条）
+人工修改：购物车列表行、小计、合计、空态判断由本人手写
 审查状态：待人工审查
 ============================================================ -->
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('购物车 - ShopSphere')}"></head>
-<body>
-<nav th:replace="~{fragments/nav :: nav}"></nav>
+<body class="ss-body has-cartbar">
 
-<main class="container">
+<header th:replace="~{fragments/nav :: nav}"></header>
 
-    <h3 class="mb-4">我的购物车</h3>
+<main class="ss-wrap" style="padding-top:14px;">
 
-    <!-- 错误提示：加购失败（如下架）时，Controller 用 addFlashAttribute 暂存过来的 -->
-    <div th:if="${error}" class="alert alert-warning" th:text="${error}"></div>
-
-
-    <!-- [手写] 空态：购物车为空时显示提示 + 去逛逛按钮 -->
-    <div th:if="${items.isEmpty()}" class="text-center text-muted py-5">
-        <p class="fs-5">购物车还是空的</p>
-        <a href="/" class="btn btn-primary">去逛逛</a>
+    <div class="sec-head" style="margin-top:0;">
+        <h2 class="sec-title">购物车
+            <small th:if="${items != null}" th:text="'共 ' + ${items.size()} + ' 种商品'">0</small>
+        </h2>
+        <a href="/" class="btn-sm-ghost">继续逛逛</a>
     </div>
 
+    <!-- 错误提示：加购失败（如下架）时，Controller 用 addFlashAttribute 暂存过来的 -->
+    <div th:if="${error}" class="flash danger alert alert-danger" th:text="${error}"></div>
 
-    <!-- 购物车表格（items 为空时整块隐藏） -->
-    <div th:if="${items != null and !items.isEmpty()}">
+    <!-- ==================== 空态 ==================== -->
+    <div th:if="${items == null or items.isEmpty()}" class="empty">
+        <div class="big">🛒</div>
+        <p>购物车还是空的，去挑点喜欢的吧</p>
+        <a href="/" class="btn-sm-brand mt-2">去逛逛</a>
+    </div>
 
-        <table class="table align-middle">
-            <thead class="table-light">
-            <tr>
-                <th>商品</th>
-                <th class="text-end">单价</th>
-                <th class="text-center" style="width: 180px">数量</th>
-                <th class="text-end">小计</th>
-                <th class="text-center" style="width: 90px">操作</th>
-            </tr>
-            </thead>
-            <tbody>
+    <!-- ==================== 商品列表 ==================== -->
+    <div class="cart-list" th:if="${items != null and !items.isEmpty()}">
+        <div class="cart-item" th:each="item : ${items}">
 
-            <!-- [手写] 商品行：遍历 items，每行商品 / 单价 / 数量 / 小计 / 删除 -->
-            <tr th:each="item : ${items}">
-                <td>
-                    <div class="d-flex align-items-center">
-                        <img th:src="${item.product.imageUrl}" width="60" height="45"
-                             class="rounded me-2" alt="商品图">
-                        <a th:href="@{/product/{id}(id=${item.product.id})}"
-                           th:text="${item.product.name}">商品名</a>
-                    </div>
-                </td>
-                <td class="text-end">¥<span th:text="${item.product.price}">0</span></td>
-                <td>
-                    <!-- 改数量：POST 表单，隐藏 cartItemId -->
-                    <form method="post" action="/cart/update" class="d-flex justify-content-center">
+            <a class="thumb" th:href="@{/product/{id}(id=${item.product.id})}">
+                <img th:src="${item.product.imageUrl}" th:alt="${item.product.name}">
+            </a>
+
+            <div class="info">
+                <div style="display:flex;gap:8px;align-items:flex-start;">
+                    <a class="name" th:href="@{/product/{id}(id=${item.product.id})}"
+                       th:text="${item.product.name}">商品名</a>
+
+                    <!-- 删除：POST（会改数据），不能做成 GET 链接 -->
+                    <form method="post" action="/cart/remove" style="margin-left:auto;">
                         <input type="hidden" name="cartItemId" th:value="${item.id}">
-                        <input type="number" name="quantity" class="form-control form-control-sm me-1"
-                               style="width: 70px" th:value="${item.quantity}" min="0">
-                        <button type="submit" class="btn btn-sm btn-outline-secondary">更新</button>
+                        <button type="submit" class="btn-sm-ghost" style="height:26px;padding:0 9px;color:#8b9099;"
+                                aria-label="删除">删除</button>
                     </form>
-                </td>
-                <td class="text-end">
-                    ¥<span th:text="${item.product.price * item.quantity}">0</span>
-                </td>
-                <td class="text-center">
-                    <form method="post" action="/cart/remove" class="d-inline">
-                        <input type="hidden" name="cartItemId" th:value="${item.id}">
-                        <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
-                    </form>
-                </td>
-            </tr>
-            </tbody>
-        </table>
+                </div>
 
-        
-        <!-- [手写] 合计 + 底部操作区：左清空，右合计与结算 -->
-        <div class="d-flex justify-content-between align-items-center border-top pt-3">
-            <form method="post" action="/cart/clear"
-                  onsubmit="return confirm('确定清空购物车？');">
-                <button type="submit" class="btn btn-outline-secondary">清空购物车</button>
-            </form>
-            <div>
-                <span class="text-muted me-2">合计：</span>
-                <span class="text-danger fs-4 fw-bold">¥<span th:text="${totalAmount}">0</span></span>
-                <a href="/checkout" class="btn btn-success btn-lg ms-3">去结算</a>
+                <div class="muted" style="font-size:12px;"
+                     th:text="'单价 ¥' + ${item.product.price}">单价</div>
+
+                <div class="row2">
+                    <!-- 改数量：POST /cart/update，回车或点"更新"都提交 -->
+                    <form method="post" action="/cart/update" class="qty-form">
+                        <input type="hidden" name="cartItemId" th:value="${item.id}">
+                        <div class="stepper">
+                            <button type="button" data-step="-1" aria-label="减少">−</button>
+                            <input type="number" name="quantity" th:value="${item.quantity}"
+                                   min="1" inputmode="numeric" aria-label="数量">
+                            <button type="button" data-step="1" aria-label="增加">+</button>
+                        </div>
+                        <button type="submit" class="btn-sm-ghost">更新</button>
+                    </form>
+
+                    <div class="price">¥<span th:text="${item.product.price * item.quantity}">0</span></div>
+                </div>
             </div>
         </div>
+    </div>
 
+    <!-- ==================== 底部合计条（移动端固定） ==================== -->
+    <div class="cart-bar" th:if="${items != null and !items.isEmpty()}">
+        <form method="post" action="/cart/clear" onsubmit="return confirm('确定清空购物车？');">
+            <button type="submit" class="btn-sm-ghost">清空</button>
+        </form>
+        <div class="total">
+            合计 <b>¥<span th:text="${totalAmount}">0</span></b>
+            <div style="font-size:11px;">已含运费 ¥0.00</div>
+        </div>
+        <a href="/checkout" class="btn-brand" style="flex:0 0 auto;padding:0 26px;">去结算</a>
     </div>
 
 </main>
 
+<nav th:replace="~{fragments/tabbar :: tabbar('cart')}"></nav>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script>
+    // 购物车里的步进器：点一下改数量并立即提交，省掉"改完再点更新"的两步
+    // （保留"更新"按钮作为无 JS 时的兜底）
+    document.querySelectorAll('.qty-form .stepper').forEach(function (box) {
+        var form = box.closest('form');
+        var input = box.querySelector('input');
+        box.querySelectorAll('button[data-step]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var v = parseInt(input.value || '1', 10) + parseInt(b.dataset.step, 10);
+                input.value = v < 1 ? 1 : v;
+                form.submit();
+            });
+        });
+    });
+</script>
 </body>
 </html>

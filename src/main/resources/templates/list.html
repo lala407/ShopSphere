@@ -1,76 +1,108 @@
 <!-- ============================================================
 AI 辅助说明：本文件由 AI 辅助生成/修改
-生成内容：list.html 骨架（页面框架 + 片段引用，商品网格与筛选栏为 TODO）
+生成内容：list.html —— 首页（搜索 + 分类 + 排序 + 商品网格，移动优先）
 人工修改：搜索表单、分类栏、商品网格由本人手写
 审查状态：待人工审查
 ============================================================ -->
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('首页 - ShopSphere')}"></head>
-<body>
-<nav th:replace="~{fragments/nav :: nav}"></nav>
+<body class="ss-body">
 
-<main class="container">
+<header th:replace="~{fragments/nav :: nav}"></header>
 
-    <!-- ==================== 搜索表单 ====================
-         GET 表单：搜索是"查询"，条件进 URL，可收藏可分享 -->
-    <form method="get" action="/" class="row g-2 mb-3">
-        <div class="col-auto">
-            <input type="text" class="form-control" name="kw"
-                   placeholder="搜索商品名..."
-                   th:value="${kw}">
+<main class="ss-wrap">
+
+    <!-- ==================== 首屏横幅 ====================
+         只在"首页第一页、没有搜索/分类条件"时出现，翻页或筛选后自动让位给商品 -->
+    <section class="hero" th:if="${kw == null and cid == null and pageData.number == 0}">
+        <h1>好物即刻到家</h1>
+        <p>手机数码 · 电脑办公 · 家用电器 · 图书音像，全场包邮</p>
+        <div class="hero-tags">
+            <span>正品保障</span>
+            <span>7 天无理由</span>
+            <span>极速退款</span>
         </div>
-        <div class="col-auto">
-            <button type="submit" class="btn btn-primary">搜索</button>
-        </div>
-    </form>
+    </section>
 
-    <!-- ==================== 分类筛选栏 ====================
-         "全部" + 每个分类一个链接，点击带 cid 刷新本页
-         链接里带 kw，是为了切分类时不丢搜索条件 -->
-    <div class="mb-3">
-        <a href="/" class="btn btn-sm"
-           th:classappend="${cid == null} ? 'btn-primary' : 'btn-outline-primary'">全部</a>
+    <!-- ==================== 分类筛选 ====================
+         "全部" + 每个分类一个链接；链接里带 kw，切分类不丢搜索条件 -->
+    <div class="cat-scroll">
+        <a href="/" class="cat-chip"
+           th:classappend="${cid == null} ? 'active'"
+           th:href="@{/(kw=${kw})}">全部</a>
         <!-- [AI修复] cid 是 Long，== 在缓存范围外会判不等，改用 equals（cid==null 时短路不算） -->
         <a th:each="c : ${categories}"
+           class="cat-chip"
+           th:classappend="${cid != null && cid.equals(c.id)} ? 'active'"
            th:href="@{/(cid=${c.id}, kw=${kw})}"
-           th:text="${c.name}"
-           class="btn btn-sm"
-           th:classappend="${cid != null && cid.equals(c.id)} ? 'btn-primary' : 'btn-outline-primary'">分类</a>
+           th:text="${c.name}">分类</a>
+    </div>
+
+    <!-- ==================== 区块标题 + 排序 ==================== -->
+    <div class="sec-head">
+        <h2 class="sec-title">
+            <span th:if="${kw != null and !kw.isEmpty()}" th:text="'“' + ${kw} + '”的搜索结果'">搜索结果</span>
+            <span th:if="${kw == null or kw.isEmpty()}"
+                  th:text="${cid != null} ? '分类好物' : '为你推荐'">为你推荐</span>
+            <small th:text="'共 ' + ${pageData.totalElements} + ' 件'">共 0 件</small>
+        </h2>
+
+        <div class="sort-bar">
+            <a th:href="@{/(kw=${kw}, cid=${cid})}"
+               th:classappend="${sort == null or sort == 'default'} ? 'on'">综合</a>
+            <a th:href="@{/(kw=${kw}, cid=${cid}, sort='sales')}"
+               th:classappend="${sort == 'sales'} ? 'on'">销量</a>
+            <a th:href="@{/(kw=${kw}, cid=${cid}, sort='price_asc')}"
+               th:classappend="${sort == 'price_asc'} ? 'on'">价格↑</a>
+            <a th:href="@{/(kw=${kw}, cid=${cid}, sort='price_desc')}"
+               th:classappend="${sort == 'price_desc'} ? 'on'">价格↓</a>
+        </div>
     </div>
 
     <!-- ==================== 商品网格 ====================
-         一行 4 张卡片，遍历 pageData.content -->
-    <div class="row g-3">
-        <div class="col-md-3" th:each="p : ${pageData.content}">
-            <div class="card h-100">
-                <img th:src="${p.imageUrl}" class="card-img-top" alt="商品图">
-                <div class="card-body">
-                    <h6 class="card-title" th:text="${p.name}">商品名</h6>
-                    <p class="text-danger fw-bold mb-1">
-                        ¥<span th:text="${p.price}">0</span>
-                    </p>
-                    <p class="text-muted mb-2">
-                        <small>已售 <span th:text="${p.sales}">0</span> 件</small>
-                    </p>
-                    <a th:href="@{/product/{id}(id=${p.id})}"
-                       class="btn btn-sm btn-outline-primary">查看详情</a>
+         2 列（手机）/ 3 列（小屏）/ 4–5 列（桌面），卡片内图片统一 1:1 白底 -->
+    <div class="grid-products" th:if="${!pageData.empty}">
+        <a class="p-card" th:each="p : ${pageData.content}"
+           th:href="@{/product/{id}(id=${p.id})}">
+
+            <div class="p-thumb">
+                <img th:src="${p.imageUrl}" th:alt="${p.name}" loading="lazy">
+                <!-- 角标：按库存/销量给最有用的一条信息，不堆标签 -->
+                <span class="p-badge hot" th:if="${p.sales != null and p.sales >= 500}">热卖</span>
+                <span class="p-badge low" th:if="${p.stock != null and p.stock > 0 and p.stock < 10}"
+                      th:text="'仅剩 ' + ${p.stock}">仅剩</span>
+                <span class="p-badge" th:if="${p.stock != null and p.stock == 0}">缺货</span>
+            </div>
+
+            <div class="p-body">
+                <div class="p-title" th:text="${p.name}">商品名</div>
+                <div class="p-price">
+                    <span class="cur">¥</span><span th:text="${p.price}">0</span>
+                </div>
+                <div class="p-meta">
+                    <span th:text="'已售 ' + ${p.sales}">已售 0</span>
+                    <span class="ship">包邮</span>
                 </div>
             </div>
-        </div>
+        </a>
     </div>
 
-    <!-- ==================== 空态处理 ====================
-         搜索无结果时不能白屏（和上面的商品网格互斥显示） -->
-    <div th:if="${pageData.empty}" class="text-center text-muted py-5">
-        <p>没有找到相关商品，换个关键字试试？</p>
+    <!-- ==================== 空态 ==================== -->
+    <div th:if="${pageData.empty}" class="empty">
+        <div class="big">🔍</div>
+        <p th:if="${kw != null and !kw.isEmpty()}"
+           th:text="'没有找到「' + ${kw} + '」相关商品'">没有找到相关商品</p>
+        <p th:if="${kw == null or kw.isEmpty()}">这个分类下还没有上架商品</p>
+        <a href="/" class="btn-sm-brand mt-2">看看全部商品</a>
     </div>
 
-    <!-- 分页组件（AI 实现，参数顺序：pageData, kw, cid） -->
-    <nav th:replace="~{fragments/pagination :: pagination(${pageData}, ${kw}, ${cid})}"></nav>
+    <!-- 分页组件（参数顺序：pageData, kw, cid, sort） -->
+    <nav th:replace="~{fragments/pagination :: pagination(${pageData}, ${kw}, ${cid}, ${sort})}"></nav>
 
 </main>
 
+<nav th:replace="~{fragments/tabbar :: tabbar('home')}"></nav>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

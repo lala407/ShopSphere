@@ -28,7 +28,7 @@ Java 21 · Spring Boot 3.2 · Spring MVC · Thymeleaf · Spring Data JPA · MySQ
 
 ## 功能清单
 
-**顾客端**：注册（**邮箱必填**，用于接收订单通知）/ 登录 / 注销（BCrypt + Session）· 商品列表（分类筛选 + 关键字搜索 + 分页）· 商品详情 · 购物车（加购合并、改量、删除、合计）· 下单（收货校验 → 事务建单 → 价格快照 → 条件扣库存 → 清购物车）· 模拟付款 · 订单历史与详情
+**顾客端**：注册（**邮箱必填**，用于接收订单通知）/ 登录 / 注销（BCrypt + Session）· 商品列表（分类筛选 + 关键字搜索 + 排序 + 分页）· 商品详情 · 购物车（加购合并、改量、删除、合计）· 下单（收货校验 → 事务建单 → 价格快照 → 条件扣库存 → 清购物车）· **模拟收银台**（微信 / 支付宝 / 银行卡三选一，选完回订单详情显示「支付宝 · 实付 ¥xxx」）· 订单历史与详情
 
 **邮件通知**：下单成功 / 付款成功 / 发货 三个节点自动发中文 HTML 邮件 · 事务提交后才发（回滚不发信）· 发信失败不影响订单 · 每封信留痕在 `mail_log`，订单详情页直接显示「已发送至 xxx / 未发送（原因）」
 
@@ -36,7 +36,7 @@ Java 21 · Spring Boot 3.2 · Spring MVC · Thymeleaf · Spring Data JPA · MySQ
 
 **日志**：`access_log` 记录 5 个业务动作 —— 浏览列表 / 查看商品（**浏览日志**）、加入购物车 / 提交订单 / 订单付款（**购买日志**），带用户、会话、目标、IP、UA；写失败不影响主流程
 
-**非功能**：登录拦截器 · 管理员拦截器（越权 403）· 访问日志拦截器 · 库存不足整单回滚 · 全局异常处理 + 友好错误页（403/404/500）· 自动化测试（H2 内存库，66 个用例 / 19 个测试类）
+**非功能**：登录拦截器 · 管理员拦截器（越权 403）· 访问日志拦截器 · 库存不足整单回滚 · 全局异常处理 + 友好错误页（403/404/500）· 移动优先响应式前端（自研 CSS，无 CDN 依赖）· 自动化测试（H2 内存库，77 个用例 / 21 个测试类）
 
 ## 邮件通知配置（SMTP）
 
@@ -197,11 +197,14 @@ src/main/java/com/shopsphere/
 src/main/resources/
 ├── application.yml  # 数据源 + SMTP 均支持环境变量注入
 ├── data.sql         # 幂等种子数据（INSERT IGNORE，每次启动自动执行）
-├── static/          # 本地静态资源：css/bootstrap.min.css（5.3.3 原样）、images/p01–p20.svg + favicon
-└── templates/       # Thymeleaf 页面（前台 + admin + error）
+├── static/          # 本地静态资源，零外链：css/app.css（自研移动优先样式）、css/bootstrap.min.css（后台沿用）、
+│                    #   images/p01–p20.jpg（800×800 真实商品照，来源与许可见 images/CREDITS.md）、favicon.svg
+└── templates/       # Thymeleaf 页面（前台 + admin + error），fragments/ 下为 layout / nav / tabbar / pagination
 src/test/
 ├── java/.../OrderMailFlowTest.java   # 下单→付款→发货 全链路 + 邮件日志（MockMvc + H2）
 ├── java/.../AccessLogFlowTest.java   # 浏览/购买日志采集 + 后台日志页渲染
+├── java/.../PayFlowTest.java         # 模拟收银台：页面渲染、已付款拦截、支付方式回流、未登录跳转
+├── java/.../CatalogUiTest.java       # 列表排序、非法参数回落、商品图资产、购买入口
 ├── java/.../MailServiceTest.java     # 邮件拼装/发送成功/发送失败
 └── resources/application-test.yml    # H2 内存库配置
 Dockerfile           # 多阶段构建（Maven 构建 → JRE 运行，-Xmx256m）
@@ -211,10 +214,10 @@ docker-compose.yml   # app + mysql + 数据卷编排
 ## 测试
 
 ```bash
-mvn test        # 66 个用例（19 个测试类），跑在 H2 内存库上，不依赖本机 MySQL、不发真实邮件
+mvn test        # 77 个用例（21 个测试类），跑在 H2 内存库上，不依赖本机 MySQL、不发真实邮件
 ```
 
-覆盖：注册邮箱校验、下单→付款→发货主链路、每步写一条 `mail_log`、订单详情页渲染、邮件发送成功（SENT）与 SMTP 异常（FAILED）两种结果。
+覆盖：注册邮箱校验、下单→付款→发货主链路、每步写一条 `mail_log`、订单详情页渲染、模拟收银台三种支付方式、列表排序与购买入口、商品图静态资产、邮件发送成功（SENT）与 SMTP 异常（FAILED）两种结果。
 
 ## 数据库设计
 

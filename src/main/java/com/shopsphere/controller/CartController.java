@@ -40,10 +40,15 @@ public class CartController {
 
     /**
      * 加入购物车 POST /cart/add。
+     *
+     * <p>[美颜改版] 新增 next 参数，给商品详情页的「立即购买」用：
+     * next=checkout 时加购成功后直接跳到结算页，省掉"进购物车再点结算"这一步。
+     * 只认白名单里的值，其他一律回购物车——避免被拼成任意外跳地址（开放重定向）。
      */
     @PostMapping("/add")
     public String add(@RequestParam Long productId,
                       @RequestParam(defaultValue = "1") int quantity,
+                      @RequestParam(required = false) String next,
                       HttpSession session,
                       RedirectAttributes redirectAttributes) {
         // 从 Session 取 userId
@@ -51,7 +56,7 @@ public class CartController {
 
         try {
             cartService.addToCart(userId, productId, quantity);
-            return "redirect:/cart";
+            return "checkout".equals(next) ? "redirect:/checkout" : "redirect:/cart";
         } catch (IllegalArgumentException e) {
             // [手写] 失败：flash 暂存错误，退回商品详情页就近提示
             redirectAttributes.addFlashAttribute("error", e.getMessage());

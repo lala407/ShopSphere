@@ -1,0 +1,130 @@
+<!-- ============================================================
+AI 辅助说明：本文件由 AI 辅助生成/修改
+生成内容：pay.html —— 模拟收银台（选择支付方式 → 确认支付）
+人工修改：无
+审查状态：待人工审查
+============================================================ -->
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('收银台 - ShopSphere')}"></head>
+<body class="ss-body">
+
+<header th:replace="~{fragments/nav :: nav}"></header>
+
+<main class="ss-wrap" style="padding-top:6px;">
+
+    <!-- ==================== 金额区 ==================== -->
+    <div class="pay-head">
+        <div class="muted" style="font-size:12.5px;margin-bottom:4px;">订单应付金额</div>
+        <div class="amt"><span class="cur">¥</span><span th:text="${order.totalAmount}">0</span></div>
+        <div class="no" th:text="'订单号 ' + ${order.orderNo}">订单号</div>
+    </div>
+
+    <div th:if="${error}" class="flash danger alert alert-danger" th:text="${error}"></div>
+
+    <!-- ==================== 支付方式 + 确认支付 ====================
+         整个表单包住方法列表和提交按钮：radio 的 name=method 直接作为表单参数提交，
+         服务端只认白名单（WECHAT / ALIPAY / CARD），其他值一律按默认方式处理 -->
+    <form method="post" th:action="@{/orders/{id}/pay(id=${order.id})}" id="payForm">
+
+        <section class="card-sec">
+            <h2><span class="dot"></span>选择支付方式</h2>
+
+            <div class="pay-methods">
+                <label class="pay-method on">
+                    <input type="radio" name="method" value="WECHAT" checked>
+                    <span class="logo wechat">微</span>
+                    <span>
+                        <span class="m-name">微信支付</span>
+                        <div class="m-sub">推荐使用微信扫码支付（模拟）</div>
+                    </span>
+                    <span class="rd"></span>
+                </label>
+
+                <label class="pay-method">
+                    <input type="radio" name="method" value="ALIPAY">
+                    <span class="logo alipay">支</span>
+                    <span>
+                        <span class="m-name">支付宝</span>
+                        <div class="m-sub">跳转支付宝完成付款（模拟）</div>
+                    </span>
+                    <span class="rd"></span>
+                </label>
+
+                <label class="pay-method">
+                    <input type="radio" name="method" value="CARD">
+                    <span class="logo card">卡</span>
+                    <span>
+                        <span class="m-name">银行卡</span>
+                        <div class="m-sub">储蓄卡 / 信用卡（模拟，不校验真卡）</div>
+                    </span>
+                    <span class="rd"></span>
+                </label>
+            </div>
+
+            <!-- 选银行卡时才显示卡号输入：纯前端切换，不会把卡号发到服务端 -->
+            <div class="card-fields" id="cardFields">
+                <label for="cardNo" class="f-label">卡号（演示用，随便填 16 位）</label>
+                <input type="text" class="f-input" id="cardNo" inputmode="numeric"
+                       placeholder="6222 0000 0000 0000" maxlength="23" autocomplete="off">
+                <div class="f-hint">本系统为模拟支付，卡号不会被提交、不会存储，也不会产生任何真实扣款。</div>
+            </div>
+
+            <div class="pay-note">
+                <span>ⓘ</span>
+                <span>点击「确认支付」后订单立即变为「已付款」，同时累加商品销量并发送付款通知邮件。支付过程不接入任何真实支付渠道。</span>
+            </div>
+
+            <div style="margin-top:16px;">
+                <button type="submit" class="btn-brand btn-block" style="height:48px;">确认支付 ¥<span
+                        th:text="${order.totalAmount}">0</span></button>
+            </div>
+
+            <div class="center" style="margin-top:12px;">
+                <a th:href="@{/orders/{id}(id=${order.id})}" class="muted" style="font-size:12.5px;">暂不支付，返回订单详情</a>
+            </div>
+        </section>
+    </form>
+
+    <!-- ==================== 订单信息 ==================== -->
+    <section class="detail-card">
+        <div class="d-desc-title" style="margin-top:0;">订单信息</div>
+        <div class="kv"><span class="k">收货人</span>
+            <span class="v" th:text="${order.receiverName} + '  ' + ${order.receiverPhone}">收货人</span></div>
+        <div class="kv"><span class="k">收货地址</span>
+            <span class="v" th:text="${order.receiverAddress}">地址</span></div>
+
+        <div class="sum-item" th:each="it : ${items}">
+            <div class="n">
+                <div th:text="${it.productName}">商品名</div>
+                <div class="q" th:text="'¥' + ${it.productPrice} + ' × ' + ${it.quantity}">× 1</div>
+            </div>
+            <div class="a">¥<span th:text="${it.subtotal}">0</span></div>
+        </div>
+    </section>
+
+</main>
+
+<nav th:replace="~{fragments/tabbar :: tabbar('orders')}"></nav>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script>
+    // 选中态与银行卡字段：纯前端交互，不影响提交的 method 值
+    (function () {
+        var methods = document.querySelectorAll('.pay-method');
+        var cardFields = document.getElementById('cardFields');
+        function sync() {
+            methods.forEach(function (m) {
+                m.classList.toggle('on', m.querySelector('input').checked);
+            });
+            var checked = document.querySelector('.pay-method input:checked');
+            cardFields.classList.toggle('show', checked && checked.value === 'CARD');
+        }
+        methods.forEach(function (m) {
+            m.addEventListener('click', function () { setTimeout(sync, 0); });
+        });
+        sync();
+    })();
+</script>
+</body>
+</html>

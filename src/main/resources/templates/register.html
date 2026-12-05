@@ -1,54 +1,60 @@
 <!-- ============================================================
 AI 辅助说明：本文件由 AI 辅助生成/修改
-生成内容：register.html 骨架（页面框架 + 片段引用，表单字段为 TODO）
+生成内容：register.html —— 注册页（移动端卡片式，字段与校验不变）
 人工修改：表单字段由本人手写
 审查状态：待人工审查
 ============================================================ -->
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('注册 - ShopSphere')}"></head>
-<body>
-<nav th:replace="~{fragments/nav :: nav}"></nav>
+<body class="ss-body">
 
-<main class="container" style="max-width: 420px">
-    <div class="card shadow-sm p-4">
-        <h3 class="mb-3">注册 ShopSphere</h3>
+<header th:replace="~{fragments/nav :: nav}"></header>
 
-        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+<main class="auth-wrap">
+    <div class="auth-card">
+        <div class="auth-logo">
+            <div class="mark">S</div>
+            <h1>创建账号</h1>
+            <p>注册后即可下单，订单通知会发到你的邮箱</p>
+        </div>
+
+        <div th:if="${error}" class="flash danger alert alert-danger" th:text="${error}"></div>
 
         <form method="post" action="/register">
-            <div class="mb-3">
-                <label for="username" class="form-label">用户名</label>
-                <input type="text" class="form-control" id="username"
-                       name="username" placeholder="3-20 个字符" required>
+            <div style="margin-bottom:12px;">
+                <label for="username" class="f-label">用户名</label>
+                <input type="text" class="f-input" id="username"
+                       name="username" placeholder="3-20 个字符" autocomplete="username" required>
             </div>
 
-            <div class="mb-3">
-                <label for="password" class="form-label">密码</label>
-                <input type="password" class="form-control" id="password"
-                       name="password" placeholder="6-20 个字符" required>
+            <div style="margin-bottom:12px;">
+                <label for="password" class="f-label">密码</label>
+                <input type="password" class="f-input" id="password"
+                       name="password" placeholder="6-20 个字符" autocomplete="new-password" required>
             </div>
 
-            <div class="mb-3">
-                <label for="email" class="form-label">邮箱</label>
-                <input type="email" class="form-control" id="email"
+            <div style="margin-bottom:16px;">
+                <label for="email" class="f-label">邮箱 <span class="req">*</span></label>
+                <input type="email" class="f-input" id="email"
                        name="email" placeholder="name@example.com" required
-                       maxlength="100">
-                <div class="form-text">
+                       autocomplete="email" maxlength="100">
+                <div class="f-hint">
                     <!-- [AI辅助 Day8] 邮箱改为必填：下单确认、付款成功、发货通知都发到这里 -->
                     用于接收订单确认与发货通知，请填写常用邮箱
                 </div>
             </div>
 
-            <button type="submit" class="btn btn-primary w-100">注册</button>
+            <button type="submit" class="btn-brand btn-block" style="height:46px;">注册</button>
         </form>
 
-        <div class="text-center mt-3">
-            <small>已有账号？<a href="/login">去登录</a></small>
+        <div class="auth-foot">
+            已有账号？<a href="/login">去登录</a>
         </div>
     </div>
 </main>
 
+<nav th:replace="~{fragments/tabbar :: tabbar('home')}"></nav>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

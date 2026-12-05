@@ -1,6 +1,6 @@
 <!-- ============================================================
 AI 辅助说明：本文件由 AI 辅助生成/修改
-生成内容：layout.html —— 页面骨架片段：head（Bootstrap CDN + 字符集）与 footer
+生成内容：layout.html —— 全站 <head> 与页脚片段
 人工修改：无
 审查状态：待人工审查
 ============================================================ -->
@@ -15,12 +15,16 @@ AI 辅助说明：本文件由 AI 辅助生成/修改
 <head th:fragment="head(title)"
       xmlns:th="http://www.thymeleaf.org">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#ff4d2d">
     <title th:text="${title}">ShopSphere</title>
     <!-- Bootstrap 5：本地文件（static/css/bootstrap.min.css，5.3.3 原样存放）
          不用 CDN 的原因：校园网/答辩教室访问 jsdelivr 经常超时，一旦挂掉整站会变成无样式白页，
          截图和演示都救不回来。本地化后断网也能正常渲染。 -->
     <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
+    <!-- 前台自定义样式（移动优先，参考淘宝/京东的信息层级）
+         同样走本地文件；后台页面继续用 Bootstrap 默认样式，互不影响 -->
+    <link rel="stylesheet" th:href="@{/css/app.css}">
     <link rel="icon" th:href="@{/images/favicon.svg}" type="image/svg+xml">
 
     <!-- [P2-5] CSRF 令牌：由 CsrfTokenFilter 写进请求属性，这里落到 meta 供脚本读取。
@@ -46,8 +50,7 @@ AI 辅助说明：本文件由 AI 辅助生成/修改
     </script>
 </head>
 
-<!-- 页脚片段：用法 <footer th:replace="~{fragments/layout :: footer}"></footer> -->
-<footer th:fragment="footer" xmlns:th="http://www.thymeleaf.org"
-        class="text-center text-muted py-4 mt-5 border-top">
+<!-- 页脚片段：桌面端显示；移动端有底部 Tab 栏，这里只留一行极淡的版权 -->
+<footer th:fragment="footer" xmlns:th="http://www.thymeleaf.org" class="foot-note">
     ShopSphere · 课程实验项目 · 2026
 </footer>

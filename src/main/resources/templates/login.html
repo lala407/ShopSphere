@@ -7,38 +7,42 @@ AI 辅助说明：本文件由 AI 辅助生成/修改
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('登录 - ShopSphere')}"></head>
-<body>
-<nav th:replace="~{fragments/nav :: nav}"></nav>
+<body class="ss-body">
+<header th:replace="~{fragments/nav :: nav}"></header>
 
-<main class="container" style="max-width: 420px">
-    <div class="card shadow-sm p-4">
-        <h3 class="mb-3">登录 ShopSphere</h3>
+<main class="auth-wrap">
+    <div class="auth-card">
+        <div class="auth-logo">
+            <div class="mark">S</div>
+            <h1>欢迎回来</h1>
+            <p>登录后即可加购、下单、查看订单</p>
+        </div>
 
-        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+        <div th:if="${error}" class="flash danger alert alert-danger" th:text="${error}"></div>
 
         <form method="post" action="/login">
-            <div class="mb-3">
-                <label for="username" class="form-label">用户名</label>
-                <input type="text" class="form-control" id="username"
-                       name="username" required>
+            <div style="margin-bottom:12px;">
+                <label for="username" class="f-label">用户名</label>
+                <input type="text" class="f-input" id="username"
+                       name="username" placeholder="请输入用户名" autocomplete="username" required>
             </div>
 
-            <div class="mb-3">
-                <label for="password" class="form-label">密码</label>
-                <input type="password" class="form-control" id="password"
-                       name="password" required>
+            <div style="margin-bottom:16px;">
+                <label for="password" class="f-label">密码</label>
+                <input type="password" class="f-input" id="password"
+                       name="password" placeholder="请输入密码" autocomplete="current-password" required>
             </div>
 
-            <button type="submit" class="btn btn-primary w-100">登录</button>
+            <button type="submit" class="btn-brand btn-block" style="height:46px;">登录</button>
         </form>
 
-        <div class="text-center mt-3">
-            <small>没有账号？<a href="/register">去注册</a></small>
+        <div class="auth-foot">
+            没有账号？<a href="/register">立即注册</a>
         </div>
 
         <!-- [P2-11] 测试账号提示：验收时不用再翻 README 就能登进来（截图清单 #07 要求）。
              口令必须与 data.sql 的种子账号一致，由 LoginPageHintTest 用 BCrypt 逐个比对哈希兜底 -->
-        <hr class="my-3">
+        <div style="height:1px;background:var(--line);margin:16px 0;"></div>
         <div class="text-muted small">
             <div class="fw-semibold mb-1">测试账号</div>
             <div>管理员：<code>admin</code> / <code>admin123</code></div>
@@ -47,6 +51,7 @@ AI 辅助说明：本文件由 AI 辅助生成/修改
     </div>
 </main>
 
+<nav th:replace="~{fragments/tabbar :: tabbar('home')}"></nav>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

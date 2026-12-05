@@ -44,27 +44,42 @@ public class ProductController {
     /**
      * 首页 = 商品列表。
      * kw：关键字（商品名模糊），cid：分类筛选，page：页码（0 基）
+     * sort：排序（default 综合 / sales 销量 / price_asc / price_desc）
+     *
+     * <p>[美颜改版] 新增 sort 参数。只接受白名单里的值，非法值回落到"综合"——
+     * 排序字段直接决定 SQL 的 ORDER BY，绝不能把请求参数原样拼进查询（注入风险）。
      */
     @GetMapping("/")
     public String index(@RequestParam(required = false) String kw,
                         @RequestParam(required = false) Long cid,
                         @RequestParam(defaultValue = "0") int page,
+                        @RequestParam(required = false) String sort,
                         Model model) {
 
-        // 1. 分页请求：每页 8 条，id 倒序（新品在前）
-        Pageable pageable = PageRequest.of(page, 8, Sort.by("id").descending());
+        // 1. 白名单映射排序：综合=新品在前；销量=卖得多在前；价格按升/降
+        Sort order = switch (sort == null ? "default" : sort) {
+            case "sales" -> Sort.by("sales").descending().and(Sort.by("id").descending());
+            case "price_asc" -> Sort.by("price").ascending();
+            case "price_desc" -> Sort.by("price").descending();
+            default -> Sort.by("id").descending();
+        };
 
-        // 2. 多条件查询
+        // 2. 分页请求：每页 10 条（桌面 5 列正好两整排，手机 2 列五行；
+        //    原来每页 8 条在桌面 5 列下会剩 3 个空位，视觉上像漏了商品）
+        Pageable pageable = PageRequest.of(page, 10, order);
+
+        // 3. 多条件查询
         Page<Product> pageData = productRepository.searchOnSale(cid, kw, pageable);
 
-        // 3. 装进 model 给页面用
+        // 4. 装进 model 给页面用
         model.addAttribute("pageData", pageData);      // 商品列表 + 分页信息
         model.addAttribute("kw", kw);                  // 搜索框回显
         model.addAttribute("cid", cid);                // 分类高亮
+        model.addAttribute("sort", sort);              // 排序高亮
         model.addAttribute("categories",
                 categoryRepository.findAllByOrderBySortOrderAsc());  // 分类栏
 
-        // 4. 渲染 list.html
+        // 5. 渲染 list.html
         return "list";
     }
 
@@ -86,6 +101,9 @@ public class ProductController {
 
         // 2. 放进 model
         model.addAttribute("product", product);
+        // [美颜改版] 面包屑要显示分类名：分类不存在时给 null，模板侧有兜底文案
+        categoryRepository.findById(product.getCategoryId())
+                .ifPresent(c -> model.addAttribute("categoryName", c.getName()));
 
         // 3. 渲染 detail.html
         return "detail";

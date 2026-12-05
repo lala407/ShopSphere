@@ -6,6 +6,7 @@
 // ============================================================
 package com.shopsphere.controller;
 
+import com.shopsphere.common.OrderStatus;
 import com.shopsphere.entity.Order;
 import com.shopsphere.entity.OrderItem;
 import com.shopsphere.repository.MailLogRepository;
@@ -109,13 +110,21 @@ public class OrderController {
      * 不能直接 findById——否则改个 id 就能看别人订单（越权）。
      */
     @GetMapping("/orders/{id}")
-    public String detail(@PathVariable Long id, HttpSession session, Model model) {
+    public String detail(@PathVariable Long id, HttpSession session, Model model,
+                         @RequestParam(required = false) String paid,
+                         @RequestParam(required = false) String method) {
         Long userId = (Long) session.getAttribute("userId");
         try {
             Order order = orderService.getOwnedOrder(userId, id);
             List<OrderItem> items = orderService.getItems(id);
             model.addAttribute("order", order);
             model.addAttribute("items", items);
+            // [改版] 收银台付款成功后回跳 ?paid=1&method=XXX，详情页顶部显示支付结果卡
+            boolean isPaid = "1".equals(paid);
+            model.addAttribute("paid", isPaid);
+            if (isPaid) {
+                model.addAttribute("payMethod", payMethodLabel(payMethodCode(method)));
+            }
             // [AI辅助 Day8] 通知邮件记录：页面据此显示"已发送/未发送 + 邮箱 + 时间"
             model.addAttribute("mailLogs", mailLogRepository.findByOrderIdOrderByIdAsc(id));
             return "order-detail";
@@ -124,18 +133,75 @@ public class OrderController {
         }
     }
 
-    /** 模拟付款 POST /orders/{id}/pay。 */
+    /**
+     * [美颜改版] 收银台页面 GET /orders/{id}/pay。
+     *
+     * <p>为什么把"付款"拆成 GET 页面 + POST 提交：
+     * 原来订单详情上是一个"模拟付款"按钮，点一下直接改状态，没有任何支付过程的界面感。
+     * 现在先进入收银台（显示应付金额、订单号、商品、三种支付方式），再点"确认支付"提交，
+     * 更接近真实电商的付款动线；后端仍然复用 OrderService.pay() 这一套状态机与事务。
+     *
+     * <p>只允许"待付款"订单进收银台：已付款/已取消/已发货的订单直接退回详情页并提示，
+     * 避免用户看到可支付界面却提交失败。
+     */
+    @GetMapping("/orders/{id}/pay")
+    public String payPage(@PathVariable Long id, HttpSession session, Model model,
+                          RedirectAttributes redirectAttributes) {
+        Long userId = (Long) session.getAttribute("userId");
+        try {
+            Order order = orderService.getOwnedOrder(userId, id);
+            if (order.getStatus() != OrderStatus.CREATED) {
+                redirectAttributes.addFlashAttribute("error",
+                        "该订单当前状态为「" + order.getStatus().getLabel() + "」，无需重复支付");
+                return "redirect:/orders/" + id;
+            }
+            model.addAttribute("order", order);
+            model.addAttribute("items", orderService.getItems(id));
+            return "pay";
+        } catch (IllegalArgumentException e) {
+            return "redirect:/orders";
+        }
+    }
+
+    /**
+     * 模拟付款 POST /orders/{id}/pay。
+     *
+     * <p>method：收银台选中的支付方式（WECHAT / ALIPAY / CARD），只用于回显"通过什么方式支付"。
+     * 白名单之外的值（包括不传）一律按微信支付处理——不落库、不参与任何业务判断，
+     * 所以不存在"伪造支付方式绕过状态机"的风险。
+     */
     @PostMapping("/orders/{id}/pay")
     public String pay(@PathVariable Long id,
+                      @RequestParam(required = false) String method,
                       HttpSession session,
                       RedirectAttributes redirectAttributes) {
         Long userId = (Long) session.getAttribute("userId");
+        String code = payMethodCode(method);
         try {
             orderService.pay(userId, id);
+            // 支付方式跟着 URL 回传（而不是 flash）：刷新/收藏这个地址仍能看到"通过什么方式付的"
+            return "redirect:/orders/" + id + "?paid=1&method=" + code;
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:/orders/" + id;
         }
-        return "redirect:/orders/" + id;
+    }
+
+    /** 支付方式白名单归一：未知值（含不传）按微信支付兜底，不报错、不落库。 */
+    private String payMethodCode(String method) {
+        if ("ALIPAY".equals(method) || "CARD".equals(method)) {
+            return method;
+        }
+        return "WECHAT";
+    }
+
+    /** 支付方式代码 → 页面展示用的中文名。 */
+    private String payMethodLabel(String code) {
+        return switch (code) {
+            case "ALIPAY" -> "支付宝";
+            case "CARD" -> "银行卡";
+            default -> "微信支付";
+        };
     }
 
     /**
