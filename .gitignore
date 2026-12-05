@@ -40,3 +40,4 @@ node_modules/
 *.bak-before-ui-sync.docx
 # 班级报告模板（课程方提供，仅本地排版参考，不入库）
 docs/实验报告模板.docx
+*.docx.bak-*
