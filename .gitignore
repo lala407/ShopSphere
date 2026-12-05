@@ -35,3 +35,8 @@ node_modules/
 
 # 历史遗留的嵌套副本目录（内容与根目录重复，避免误提交）
 /ShopSphere/
+
+# 报告改版前备份（本地保留，不入库）
+*.bak-before-ui-sync.docx
+# 班级报告模板（课程方提供，仅本地排版参考，不入库）
+docs/实验报告模板.docx
